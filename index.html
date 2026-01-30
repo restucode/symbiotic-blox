@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Symbiotic City Blox</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="ui-layer">
+        <div id="hud-top">
+            <div id="score-container">SCORE: <span id="score">0</span></div>
+            <div id="highscore-container">BEST: <span id="highscore">0</span></div>
+        </div>
+        
+        <div id="start-screen">
+            <h1 class="glow-text">SYMBIOTIC<br>BLOX</h1>
+            
+            <div class="input-group">
+                <input type="text" id="agent-name" placeholder="ENTER AGENT NAME" maxlength="12" autocomplete="off">
+            </div>
+
+            <p>Tap to Stack • Audio On 🔊</p>
+            
+            <div class="button-group-vertical">
+                <button id="start-btn">START MISSION</button>
+                <button id="guide-btn" class="secondary-btn" style="margin-top: 10px;">HOW TO PLAY</button>
+            </div>
+        </div>
+
+        <div id="guide-modal" class="hidden">
+            <div class="modal-content">
+                <h2 class="glow-text">MISSION BRIEFING</h2>
+                
+                <div class="guide-section">
+                    <h3>🎯 CORE OBJECTIVE</h3>
+                    <p>Stack blocks as high as possible. Precision is key!</p>
+                    <ul class="guide-list">
+                        <li><strong>PERFECT DROP:</strong> Align blocks perfectly to build <strong>COMBO</strong> score.</li>
+                        <li><strong>COMBO:</strong> Higher combo = Higher score multiplier.</li>
+                    </ul>
+                </div>
+
+                <div class="guide-section">
+                    <h3>⚠️ HAZARDS & BLOCKS</h3>
+                    <div class="block-info ice">
+                        <span class="icon">🧊</span>
+                        <div class="text"><strong>ICE BLOCK:</strong> Very Slippery! If not landed perfectly, it will slide off.</div>
+                    </div>
+                    <div class="block-info heavy">
+                        <span class="icon">🪨</span>
+                        <div class="text"><strong>HEAVY BLOCK:</strong> High Gravity. Drops 2x faster than normal.</div>
+                    </div>
+                    <div class="block-info magnet">
+                        <span class="icon">🧲</span>
+                        <div class="text"><strong>MAGNET BLOCK:</strong> Friendly. Easily snaps to the stack.</div>
+                    </div>
+                    <div class="block-info tnt">
+                        <span class="icon">💣</span>
+                        <div class="text"><strong>TNT BLOCK:</strong> <span style="color:#ff4444">DANGER!</span> Must be a <strong>PERFECT DROP</strong>. If slightly off, it EXPLODES!</div>
+                    </div>
+                    <div class="block-info wind">
+                        <span class="icon">💨</span>
+                        <div class="text"><strong>HIGH WINDS:</strong> At Score 10+, wind will push your swinging rope.</div>
+                    </div>
+                </div>
+
+                <button id="close-guide-btn">UNDERSTOOD</button>
+            </div>
+        </div>
+
+        <div id="game-over-screen" class="hidden">
+            <h1 class="glow-text">MISSION FAILED</h1>
+            <p>Agent: <span id="final-agent-name" style="color:#fff">Unknown</span></p>
+            <div class="stats-row">
+                <p>Score: <span id="final-score">0</span></p>
+                <p>Best: <span id="final-best">0</span></p>
+            </div>
+            
+            <div class="button-group">
+                <button id="restart-btn">RETRY</button>
+                <button id="menu-btn" class="secondary-btn">MAIN MENU</button>
+            </div>
+            
+            <button id="share-btn" class="share-btn">
+                SHARE TO 𝕏
+            </button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script src="script.js"></script>
+</body>
+</html>

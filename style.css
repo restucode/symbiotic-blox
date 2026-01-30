@@ -1,0 +1,315 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+
+body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #050505;
+    background-image: 
+        linear-gradient(to right, rgba(193, 253, 91, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(193, 253, 91, 0.05) 1px, transparent 1px),
+        radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
+    background-size: 50px 50px, 50px 50px, 100% 100%;
+    font-family: 'Orbitron', sans-serif;
+    touch-action: none;
+    user-select: none;
+}
+
+#gameCanvas {
+    display: block;
+    background: transparent; 
+}
+
+#ui-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+/* HUD TOP */
+#hud-top {
+    position: absolute;
+    top: 30px;
+    width: 100%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+
+#score-container {
+    color: #c1fd5b;
+    font-size: 48px;
+    font-weight: bold;
+    text-shadow: 0 0 20px rgba(193, 253, 91, 0.3);
+}
+
+#highscore-container {
+    color: #8892b0;
+    font-size: 18px;
+    letter-spacing: 2px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* PANELS (Start & Game Over) */
+#start-screen, #game-over-screen {
+    text-align: center;
+    background: rgba(10, 10, 15, 0.95);
+    padding: 40px;
+    border: 1px solid rgba(193, 253, 91, 0.4);
+    border-radius: 20px;
+    pointer-events: auto;
+    backdrop-filter: blur(15px);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
+    width: 320px;
+    max-width: 90%;
+    transition: transform 0.3s ease;
+}
+
+h1 {
+    color: #fff;
+    font-size: 36px;
+    margin: 0 0 20px 0;
+    letter-spacing: 2px;
+}
+
+.glow-text {
+    color: #c1fd5b;
+    text-shadow: 0 0 20px rgba(193, 253, 91, 0.6);
+}
+
+p {
+    color: #8892b0;
+    margin-bottom: 20px;
+    font-size: 14px;
+    letter-spacing: 1px;
+}
+
+.stats-row {
+    display: flex;
+    justify-content: space-around;
+    width: 100%;
+    margin-bottom: 20px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding: 10px 0;
+}
+
+.stats-row p {
+    margin: 0;
+    color: #fff;
+    font-size: 16px;
+}
+
+/* INPUT STYLE */
+.input-group {
+    margin-bottom: 20px;
+}
+
+#agent-name {
+    width: 100%;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid #444;
+    border-radius: 8px;
+    color: #c1fd5b;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    text-align: center;
+    outline: none;
+    transition: 0.3s;
+    text-transform: uppercase;
+    box-sizing: border-box; 
+}
+
+#agent-name:focus {
+    border-color: #c1fd5b;
+    box-shadow: 0 0 15px rgba(193, 253, 91, 0.2);
+}
+
+/* BUTTONS */
+.button-group, .button-group-vertical {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.button-group-vertical {
+    flex-direction: column;
+}
+
+button {
+    background: linear-gradient(135deg, #c1fd5b 0%, #9bc93d 100%);
+    color: #0a0a0a;
+    border: none;
+    padding: 15px 0;
+    width: 100%;
+    font-size: 16px;
+    font-weight: 800;
+    font-family: 'Orbitron', sans-serif;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+    box-shadow: 0 5px 15px rgba(193, 253, 91, 0.3);
+}
+
+button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+    box-shadow: 0 10px 25px rgba(193, 253, 91, 0.5);
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+.secondary-btn {
+    background: transparent;
+    border: 2px solid #c1fd5b;
+    color: #c1fd5b;
+    box-shadow: none;
+}
+
+.secondary-btn:hover {
+    background: rgba(193, 253, 91, 0.1);
+    color: #fff;
+}
+
+.share-btn {
+    background: #000;
+    color: #fff;
+    border: 1px solid #333;
+    margin-top: 5px;
+}
+
+.share-btn:hover {
+    background: #111;
+    border-color: #fff;
+}
+
+/* --- MODAL / POP UP STYLES --- */
+#guide-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 100; /* Paling atas */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background: #0a0a0f;
+    border: 1px solid #c1fd5b;
+    padding: 30px;
+    border-radius: 15px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 85vh; /* Biar bisa scroll di HP */
+    overflow-y: auto;
+    text-align: left;
+    box-shadow: 0 0 50px rgba(193, 253, 91, 0.2);
+}
+
+.modal-content h2 {
+    text-align: center;
+    margin-top: 0;
+    font-size: 28px;
+    border-bottom: 1px solid rgba(193, 253, 91, 0.3);
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.guide-section {
+    margin-bottom: 25px;
+}
+
+.guide-section h3 {
+    color: #fff;
+    font-size: 18px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+.guide-list {
+    color: #aaa;
+    font-size: 14px;
+    padding-left: 20px;
+    line-height: 1.5;
+}
+
+.guide-list strong {
+    color: #c1fd5b;
+}
+
+/* Block Info Styles */
+.block-info {
+    display: flex;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-left: 4px solid #555;
+}
+
+.block-info.ice { border-color: cyan; }
+.block-info.heavy { border-color: #888; }
+.block-info.magnet { border-color: #d0f; }
+.block-info.tnt { border-color: #ff4444; }
+.block-info.wind { border-color: #fff; }
+
+.block-info .icon {
+    font-size: 24px;
+    margin-right: 15px;
+    min-width: 30px;
+    text-align: center;
+}
+
+.block-info .text {
+    font-size: 13px;
+    color: #ddd;
+    line-height: 1.3;
+}
+
+.block-info strong {
+    color: #fff;
+    display: block;
+    font-size: 14px;
+    margin-bottom: 2px;
+}
+
+/* Custom Scrollbar untuk Modal */
+.modal-content::-webkit-scrollbar {
+    width: 8px;
+}
+.modal-content::-webkit-scrollbar-track {
+    background: #000; 
+}
+.modal-content::-webkit-scrollbar-thumb {
+    background: #333; 
+    border-radius: 4px;
+}
+.modal-content::-webkit-scrollbar-thumb:hover {
+    background: #c1fd5b; 
+}
