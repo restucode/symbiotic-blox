@@ -8,10 +8,16 @@ const ASSETS = [
 ];
 const BASE_COLOR = '#c1fd5b';
 
-// --- SETTINGS ---
-const INITIAL_SPEED = 0.015;
-const SPEED_INCREMENT = 0.0003;
-const MAX_SPEED = 0.055;
+// --- SETTINGS (TIME BASED) ---
+// Kecepatan sekarang dihitung per DETIK, bukan per frame.
+// Nilai ini sudah dikalibrasi agar enak di Mobile & Desktop.
+const BASE_SWING_SPEED = 1.8; // Radian per detik (Base speed)
+const SPEED_INC_PER_SCORE = 0.05; // Penambahan kecepatan per score
+const MAX_SWING_SPEED = 3.5; // Batas maksimum ngebut
+
+const GRAVITY = 1500; // Pixel per detik kuadrat (Berat gravitasi)
+const DROP_VELOCITY_START = 0; 
+
 let blockSize = 70; 
 
 // --- BLOCK TYPES ---
@@ -65,6 +71,7 @@ const AudioSys = {
 };
 
 // --- GLOBAL VARIABLES ---
+let lastTime = 0; // Untuk Delta Time
 let cameraY = 0;       
 let targetCameraY = 0; 
 let screenShake = 0; 
@@ -93,7 +100,6 @@ function preloadImages() {
 }
 preloadImages();
 
-// --- HIGH SCORE LOGIC ---
 function loadHighScore() {
     const saved = localStorage.getItem('symbiotic_highscore');
     if (saved) {
@@ -112,26 +118,26 @@ function saveHighScore() {
     document.getElementById('final-best').innerText = highScore;
 }
 
-// --- PARTICLE SYSTEM ---
+// --- PARTICLE ---
 class Particle {
     constructor(x, y, color, speed) {
         this.x = x;
         this.y = y;
         this.color = color;
         this.angle = Math.random() * Math.PI * 2;
-        this.speed = Math.random() * speed + 1;
+        this.speed = Math.random() * speed + 50; // Speed in px/sec
         this.vx = Math.cos(this.angle) * this.speed;
         this.vy = Math.sin(this.angle) * this.speed;
         this.life = 1.0; 
-        this.decay = Math.random() * 0.03 + 0.02;
+        this.decay = Math.random() * 1.5 + 0.5; // Decay per sec
     }
-    update() {
-        this.x += this.vx;
-        this.y += this.vy;
-        this.life -= this.decay;
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+        this.life -= this.decay * dt;
     }
     draw() {
-        ctx.globalAlpha = this.life;
+        ctx.globalAlpha = Math.max(0, this.life);
         ctx.fillStyle = this.color;
         ctx.fillRect(this.x, this.y + cameraY, 4, 4); 
         ctx.globalAlpha = 1.0;
@@ -140,7 +146,7 @@ class Particle {
 
 function createExplosion(x, y, color = '#c1fd5b', count = 20) {
     for (let i = 0; i < count; i++) {
-        particles.push(new Particle(x, y, color, 5));
+        particles.push(new Particle(x, y, color, 100));
     }
 }
 
@@ -152,11 +158,11 @@ class FloatingText {
         this.text = text;
         this.color = color;
         this.life = 1.0; 
-        this.velocityY = -2; 
+        this.velocityY = -100; // px/sec ke atas
     }
-    update() {
-        this.y += this.velocityY;
-        this.life -= 0.02; 
+    update(dt) {
+        this.y += this.velocityY * dt;
+        this.life -= 1.0 * dt; 
     }
     draw() {
         if (this.life > 0) {
@@ -198,24 +204,33 @@ class Block {
         }
 
         this.angle = 0;
-        let baseSpeed = INITIAL_SPEED + (score * SPEED_INCREMENT);
-        this.swingSpeed = Math.min(baseSpeed, MAX_SPEED);
+        
+        // --- LOGIKA SPEED BARU (Time Based) ---
+        let base = BASE_SWING_SPEED + (score * SPEED_INC_PER_SCORE);
+        this.swingSpeed = Math.min(base, MAX_SWING_SPEED);
+
+        // Mobile Boost: Layar kecil butuh ayunan lebih cepat agar tidak terlihat lelet
+        if (window.innerWidth < 600) {
+            this.swingSpeed *= 1.3; // Boost 30% speed di Mobile
+        }
+
         this.anchorX = canvas.width / 2;
-        this.dropSpeed = 0;
+        this.dropVelocity = DROP_VELOCITY_START; // Kecepatan jatuh (px/sec)
         this.isDropping = false;
         this.slideSpeed = 0;
     }
 
-    update() {
+    update(dt) {
+        // Logika Tergelincir (ICE)
         if (this.isStatic) {
             if (this.slideSpeed !== 0) {
-                this.x += this.slideSpeed;
+                this.x += this.slideSpeed * dt * 60; // Normalize ke 60fps scale
                 let topBlock = stack[stack.indexOf(this) - 1]; 
                 if (topBlock) {
                     if (this.x > topBlock.x + topBlock.w || this.x + this.w < topBlock.x) {
                         this.isStatic = false; 
                         this.isDropping = true;
-                        this.dropSpeed = 5;
+                        this.dropVelocity = 200; // Push down
                     }
                 }
             }
@@ -223,15 +238,17 @@ class Block {
         }
 
         if (this.isDropping) {
-            let gravity = (this.type === BLOCK_TYPES.HEAVY) ? 2.5 : 1.2;
-            this.dropSpeed += gravity; 
-            this.y += this.dropSpeed;
+            // GRAVITY SYSTEM
+            let gravityMult = (this.type === BLOCK_TYPES.HEAVY) ? 2.0 : 1.0;
+            this.dropVelocity += GRAVITY * gravityMult * dt; 
+            this.y += this.dropVelocity * dt;
             
             let topBlock = stack[stack.length - 1];
             let groundLevel = canvas.height - 80;
             let targetY = topBlock ? topBlock.y - this.h : groundLevel - this.h;
 
             if (this.y >= targetY) {
+                // Game Over Check (Toleransi kelebihan jatuh)
                 if (this.y > targetY + this.h) {
                      endGame();
                      return;
@@ -240,13 +257,17 @@ class Block {
                 this.checkLanding(topBlock);
             }
         } else {
+            // SWING SYSTEM
             let currentSwingSpeed = this.swingSpeed;
+            
+            // Glitch Hazard
             if (score > 20 && Math.random() < 0.02) {
                 currentSwingSpeed *= (Math.random() < 0.5 ? 2.0 : 0.5); 
             }
 
-            this.angle += currentSwingSpeed;
+            this.angle += currentSwingSpeed * dt; // Angle changes per second
             
+            // Wind Hazard
             let windOffset = 0;
             if (score > 10) {
                 windForce = Math.sin(Date.now() / 1000) * (score * 0.5); 
@@ -422,7 +443,10 @@ class Block {
 function resize() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
+    
+    // Zoom out lebih jauh di mobile agar field of view luas
     blockSize = Math.min(Math.max(canvas.width * 0.13, 45), 90); 
+    
     if(currentBlock) currentBlock.anchorX = canvas.width / 2;
 }
 
@@ -457,6 +481,7 @@ function startGame() {
     targetCameraY = 0;
     floatingTexts = [];
     windForce = 0;
+    lastTime = performance.now(); // Reset time
     
     isPlaying = true;
     isGameOver = false;
@@ -466,16 +491,14 @@ function startGame() {
     document.getElementById('game-over-screen').classList.add('hidden');
     
     spawnBlock();
-    loop();
+    loop(performance.now());
 }
 
 function endGame() {
     isPlaying = false;
     isGameOver = true;
-    
     AudioSys.playGameOver(); 
     saveHighScore(); 
-    
     document.getElementById('final-agent-name').innerText = agentName;
     document.getElementById('game-over-screen').classList.remove('hidden');
 }
@@ -502,23 +525,34 @@ function shareToX() {
     window.open(twitterUrl, '_blank');
 }
 
-function loop() {
+// --- GAME LOOP (WITH DELTA TIME) ---
+function loop(timestamp) {
     if (!isPlaying) return;
 
+    // Hitung Delta Time (dt) dalam detik
+    let dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+
+    // Batasi dt jika tab tidak aktif atau lag parah (max 0.1s)
+    if (dt > 0.1) dt = 0.1; 
+
+    // Screen Shake Logic
     let shakeX = 0;
     let shakeY = 0;
     if (screenShake > 0) {
         shakeX = (Math.random() - 0.5) * screenShake;
         shakeY = (Math.random() - 0.5) * screenShake;
-        screenShake -= 0.5; 
+        screenShake -= 30 * dt; // Kurangi shake seiring waktu
     }
 
     ctx.save(); 
     ctx.translate(shakeX, shakeY); 
     ctx.clearRect(-shakeX, -shakeY, canvas.width, canvas.height); 
 
-    cameraY += (targetCameraY - cameraY) * 0.08;
+    // Smooth Camera
+    cameraY += (targetCameraY - cameraY) * 5 * dt; // Lerp with dt
 
+    // Text Hazard
     if (windForce !== 0) {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
         ctx.font = 'bold 80px Orbitron';
@@ -526,6 +560,7 @@ function loop() {
         ctx.fillText("HIGH WIND", canvas.width/2, canvas.height/2);
     }
 
+    // Ground
     let groundBaseY = canvas.height - 80; 
     let groundDrawY = groundBaseY + cameraY;
     if (groundDrawY > -500) { 
@@ -540,21 +575,31 @@ function loop() {
         ctx.fillRect(0, groundDrawY, canvas.width, 3);
     }
 
-    stack.forEach(block => block.draw());
+    // Update & Draw Stack
+    stack.forEach(block => {
+        // Block update (untuk efek slide ice, dll jika ada animasi statis)
+        // Kita panggil update(dt) juga jika perlu logika di masa depan
+        block.draw(); 
+        // Khusus Ice yang statis tapi sliding, kita panggil update
+        if (block.isStatic && block.slideSpeed !== 0) block.update(dt);
+    });
 
+    // Particles
     for (let i = particles.length - 1; i >= 0; i--) {
-        particles[i].update();
+        particles[i].update(dt);
         particles[i].draw();
         if (particles[i].life <= 0) particles.splice(i, 1);
     }
 
+    // Active Block
     if (currentBlock) {
-        currentBlock.update();
+        currentBlock.update(dt);
         currentBlock.draw();
     }
     
+    // Floating Texts
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
-        floatingTexts[i].update();
+        floatingTexts[i].update(dt);
         floatingTexts[i].draw();
         if (floatingTexts[i].life <= 0) floatingTexts.splice(i, 1);
     }
@@ -564,13 +609,13 @@ function loop() {
     requestAnimationFrame(loop);
 }
 
-// --- NEW EVENT LISTENERS FOR MODAL ---
+// --- MODAL EVENT LISTENERS ---
 const guideBtn = document.getElementById('guide-btn');
 const guideModal = document.getElementById('guide-modal');
 const closeGuideBtn = document.getElementById('close-guide-btn');
 
 guideBtn.addEventListener('click', (e) => {
-    e.stopPropagation(); // Mencegah klik tembus ke game
+    e.stopPropagation();
     guideModal.classList.remove('hidden');
 });
 
@@ -579,7 +624,6 @@ closeGuideBtn.addEventListener('click', (e) => {
     guideModal.classList.add('hidden');
 });
 
-// Close modal if clicking outside content
 guideModal.addEventListener('click', (e) => {
     if (e.target === guideModal) {
         guideModal.classList.add('hidden');
@@ -588,9 +632,7 @@ guideModal.addEventListener('click', (e) => {
 
 // Input Handling
 function handleInput(e) {
-    // Prevent input on modal or buttons
     if (e.target.closest('#guide-modal') || e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return; 
-    
     if (e.type === 'touchstart') e.preventDefault();
     if (isGameOver) return;
     if (!isPlaying) return;
